@@ -165,7 +165,7 @@ def playerAvg3Min(df, pct):
     names = df.groupby(['PLAYER_ID', 'PLAYER_NAME'])
     names = names.agg(MIN = ('MIN', 'sum'),
                       FG3M = ('FG3M', 'sum')).reset_index()
-    names = names[names['MIN'] >= 48] #played at leaast one full game in minutes over the 10 years 
+    names = names[names['MIN'] >= 48] #played at leaast one full game in minutes over the 11 years 
     sortedList = names.sort_values(by = 'MIN')
 
     top = sortedList[:pct]
