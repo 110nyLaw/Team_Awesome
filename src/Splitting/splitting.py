@@ -32,9 +32,9 @@ def addTimeLevels(rawData):
     return data
 
 
-#slits based on time
-def time_split(df, feature_cols, target="FG3M", date_col="GAME_DATE",
-               train_frac=0.70, val_frac=0.15):
+#splits based on time
+def lag_time_split(df, feature_cols, target="FG3M", date_col="GAME_DATE",
+               train_frac = 0.70, val_frac=0.15):
     
     #chronological split on unique dates
     #prevents leak of dates across sets
@@ -44,13 +44,15 @@ def time_split(df, feature_cols, target="FG3M", date_col="GAME_DATE",
     val_end   = dates[int(n * (train_frac + val_frac)) - 1]
 
     #splitting data
+    #https://apxml.com/courses/time-series-analysis-forecasting/chapter-6-model-evaluation-selection/train-test-split-time-series
     train = df[df[date_col] <= train_end]
     val   = df[(df[date_col] > train_end) & (df[date_col] <= val_end)]
     test  = df[df[date_col] > val_end]
 
     #returns xtrain, ytrain, xval, yval, xtest, ytest
-    return train[feature_cols], train[target], val[feature_cols], val[target], test[feature_cols], test[target],
-    
+    return train[feature_cols], train[target], val[feature_cols], val[target], test[feature_cols], test[target]
+
+
 #develops feature columns
 def develop_feature_cols(data):
     data = data.sort_values("GAME_DATE").reset_index(drop = True)
@@ -69,10 +71,11 @@ def develop_feature_cols(data):
             data[f"{col}_lag{k}"] = data.groupby("PLAYER_ID")[col].shift(k) #shift by games not dates
 
     #drop lags with missings
-    feature_cols = [c for c in data.columns if "_lag" in c] + ["DAYS_REST"]
-    data = data.dropna(subset=feature_cols).reset_index(drop=True)
+    feature_lag_cols = [c for c in data.columns if "_lag" in c] 
+    all_feature_cols = feature_lag_cols + ["DAYS_REST"] + ["PLAYER_ID"] + ["SEASON_PART"]
+    data = data.dropna(subset=feature_lag_cols + ["DAYS_REST"]).reset_index(drop=True)
 
-    return feature_cols, data
+    return all_feature_cols, data
 
 
 #read only the player game logs
@@ -82,19 +85,19 @@ def read_player_gamelogs():
     if not playerFile.is_file():
         raise FileNotFoundError(playerFile)
     return pd.read_csv(playerFile, parse_dates=["GAME_DATE"])
+
             
 #full functionality
 if __name__ == "__main__":
     raw = read_player_gamelogs()
     rawLeveled = addTimeLevels(raw)
     feature_cols, laggedDf = develop_feature_cols(rawLeveled)
-    feature_cols = feature_cols + ["SEASON_PART"]
-    xtrain, ytrain, xval, yval, xtest, ytest = time_split(laggedDf, feature_cols)
-
+    xtrain, ytrain, xval, yval, xtest, ytest = lag_time_split(laggedDf, feature_cols)
+   
     files = {
-        "xtrain": xtrain, "ytrain": ytrain,
-        "xval":   xval,   "yval":   yval,
-        "xtest":  xtest,  "ytest":  ytest,
+        "xtrainLag": xtrain, "ytrainLag": ytrain,
+        "xvalLag":   xval,   "yvalLag":   yval,
+        "xtestLag":  xtest,  "ytestLag":  ytest,
     }
     for name, part in files.items():
         part.to_csv(SPLITDATA / f"{name}.csv", index=False)
