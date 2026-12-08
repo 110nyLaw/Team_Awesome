@@ -7,7 +7,15 @@
 
 We aim to predict how many three-pointers an NBA player will make in their next game appearance using past performance and game context. The target is three-point field goals made (`FG3M`), framed as a regression problem.
 
-Our midterm work covers data collection and exploratory analysis. Model training is planned for the next stage, using earlier games to predict later games.
+Player identity is used to assemble a player's pregame history. All four models exclude PLAYER_ID from the prediction inputs.
+
+## Reproduce the no-player-ID analysis
+
+Open src/Models/tree_models.ipynb in the course environment and run the cells in order from a fresh kernel. The notebook rebuilds the date folds, tunes all four model families, compares CV scores at full precision and writes figures and CSV files. The standalone src/Models/linear_models.py reproduces the two linear models' CV tuning and fixed-validation comparison.
+
+Linear Regression and Ridge are effectively tied on the three fixed chronological folds. With the original 37-value grid, Ridge chooses alpha 0.001 (the lower edge). Linear Regression has the lowest unrounded CV RMSE for each seed. The final test results and figures beginning with selected_ refer to that model. The figure four_model_cv_rmse.png compares all models. The ridge_ figures document the separately tuned no-ID Ridge model on validation data. The name in the single-game plot is display metadata.
+
+The two linear models are deterministic on these fixed folds. Their seeds share the same predictions; the reported variation across seeds does not measure uncertainty over games or future dates.
 
 ## Data
 
